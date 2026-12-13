@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Copy, ArrowUpRight, HelpCircle, ChevronDown, User } from 'lucide-react';
@@ -13,15 +13,14 @@ const THEME_BG = {
   orange: 'bg-[#F3D7B6]',
 };
 
-export default function MatchResultPage() {
+function MatchResultContent() {
   const params = useParams();
-  const eventId = params.id as string;
+  const eventId = Array.isArray(params?.id) ? params.id[0] : (params?.id as string);
 
   return (
     <div className="max-w-7xl mx-auto px-6 pb-20">
       <Stepper currentStep={3} />
 
-      {/* 頂部標題與個人序號 */}
       <div className="flex flex-wrap items-center gap-4 mt-4">
         <h1 className="text-3xl font-black text-gray-900">隊友一生一起走，那些日子不再有</h1>
         <button
@@ -37,7 +36,6 @@ export default function MatchResultPage() {
         根據你的專長與合作風格，為你找到這些合拍的團隊。
       </p>
 
-      {/* 合作類型摘要橫幅 */}
       <div className="bg-[#EDE9FE]/70 rounded-3xl p-7 mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6 items-center">
         <div>
           <span className="text-[11px] font-bold tracking-wider text-[#634AE2] uppercase">
@@ -62,7 +60,6 @@ export default function MatchResultPage() {
         </div>
       </div>
 
-      {/* 為你推薦的隊伍 */}
       <section className="mt-12">
         <div className="flex items-center justify-between">
           <div>
@@ -134,7 +131,6 @@ export default function MatchResultPage() {
         </div>
       </section>
 
-      {/* 為你推薦的隊友 */}
       <section className="mt-14">
         <div className="flex items-center justify-between">
           <div>
@@ -164,7 +160,6 @@ export default function MatchResultPage() {
                     <div className="text-[10px] text-gray-400">契合度</div>
                   </div>
                 </div>
-                {/* 頭像幾何輪廓 */}
                 <div className="flex justify-center translate-y-6 opacity-80">
                   <User className="w-32 h-32 text-white fill-white" />
                 </div>
@@ -197,7 +192,6 @@ export default function MatchResultPage() {
           ))}
         </div>
 
-        {/* 底部輸入隊友序號與重新調整偏好 */}
         <div className="flex flex-wrap items-center justify-between gap-4 mt-8 pt-6 border-t border-gray-100">
           <div className="flex items-center gap-2 text-xs text-gray-600">
             <HelpCircle className="w-4 h-4 text-[#634AE2]" />
@@ -219,5 +213,13 @@ export default function MatchResultPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+export default function MatchResultPage() {
+  return (
+    <Suspense fallback={<div className="max-w-7xl mx-auto px-6 py-20 text-sm text-gray-400">載入媒合結果中...</div>}>
+      <MatchResultContent />
+    </Suspense>
   );
 }

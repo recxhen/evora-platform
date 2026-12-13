@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Send, Maximize2, User } from 'lucide-react';
@@ -8,13 +8,17 @@ import Stepper from '@/components/Stepper';
 import { RECOMMENDED_TEAMMATES } from '@/data/mockData';
 import { useApp } from '@/context/AppContext';
 
-export default function TeammateDetailPage() {
+function TeammateDetailContent() {
   const params = useParams();
   const router = useRouter();
   const { events, draft, addRegistration } = useApp();
-  const event = events.find((e) => e.id === params.id) || events[0];
+
+  const eventId = Array.isArray(params?.id) ? params.id[0] : params?.id;
+  const userId = Array.isArray(params?.userId) ? params.userId[0] : params?.userId;
+
+  const event = events.find((e) => e.id === eventId) || events[0];
   const mate =
-    RECOMMENDED_TEAMMATES.find((m) => m.id === params.userId) || RECOMMENDED_TEAMMATES[0];
+    RECOMMENDED_TEAMMATES.find((m) => m.id === userId) || RECOMMENDED_TEAMMATES[0];
 
   const [inputText, setInputText] = useState('');
   const [messages, setMessages] = useState<string[]>([]);
@@ -57,9 +61,7 @@ export default function TeammateDetailPage() {
           <span>返回媒合結果</span>
         </Link>
 
-        {/* 對應設計稿 06 隊友組隊 (1).png 的三欄版型 */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-          {/* 左欄：紫色隊友個人大型頭像卡 */}
           <div className="bg-[#D8CCF8] rounded-3xl p-7 flex flex-col justify-between overflow-hidden min-h-[460px]">
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -87,7 +89,6 @@ export default function TeammateDetailPage() {
             </div>
           </div>
 
-          {/* 中欄：聊一聊 */}
           <div className="bg-white rounded-3xl border border-gray-100 overflow-hidden flex flex-col min-h-[460px]">
             <div className="bg-[#D8CCF8] px-6 py-4 flex items-center justify-between">
               <div>
@@ -142,7 +143,6 @@ export default function TeammateDetailPage() {
             </div>
           </div>
 
-          {/* 右欄：關於我 + 下定決心了嗎 */}
           <div className="flex flex-col justify-between gap-6">
             <div className="bg-white rounded-3xl border border-gray-100 p-6">
               <h2 className="text-base font-bold text-gray-900">關於我</h2>
@@ -189,5 +189,13 @@ export default function TeammateDetailPage() {
         <div className="text-xs text-gray-400 mt-4">參與活動：{event.title}</div>
       </div>
     </div>
+  );
+}
+
+export default function TeammateDetailPage() {
+  return (
+    <Suspense fallback={<div className="max-w-7xl mx-auto px-6 py-20 text-sm text-gray-400">載入隊友資料中...</div>}>
+      <TeammateDetailContent />
+    </Suspense>
   );
 }

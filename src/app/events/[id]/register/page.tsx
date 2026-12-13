@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
@@ -10,11 +10,12 @@ import { useApp } from '@/context/AppContext';
 const SKILL_OPTIONS = ['UI／UX 設計', '產品企劃', '前端開發', '後端開發', '其他(自行填寫)'];
 const DESIRED_OPTIONS = ['前端開發', '後端開發', '行銷策略', '都可以'];
 
-export default function RegisterFormPage() {
+function RegisterFormContent() {
   const params = useParams();
   const router = useRouter();
   const { events, draft, updateDraft } = useApp();
-  const event = events.find((e) => e.id === params.id) || events[0];
+  const eventId = Array.isArray(params?.id) ? params.id[0] : params?.id;
+  const event = events.find((e) => e.id === eventId) || events[0];
 
   const toggleMySkill = (skill: string) => {
     const exists = draft.mySkills.includes(skill);
@@ -45,7 +46,6 @@ export default function RegisterFormPage() {
         </p>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8 items-start">
-          {/* 左側表單 */}
           <div className="lg:col-span-2 space-y-6">
             <div className="bg-white rounded-3xl border border-gray-100 p-7 shadow-2xs">
               <h2 className="text-base font-bold text-gray-900">01 基本資料</h2>
@@ -120,7 +120,6 @@ export default function RegisterFormPage() {
               </div>
             </div>
 
-            {/* 03 你想認識怎樣的隊友 */}
             <div className="bg-white rounded-3xl border border-gray-100 p-7 shadow-2xs">
               <h2 className="text-base font-bold text-gray-900">03 你想認識怎樣的隊友？</h2>
               <label className="block text-xs text-gray-500 mt-3 mb-2">
@@ -152,7 +151,6 @@ export default function RegisterFormPage() {
               </p>
             </div>
 
-            {/* 底部操作列 */}
             <div className="flex items-center justify-between pt-2">
               <Link
                 href={`/events/${event.id}`}
@@ -177,7 +175,6 @@ export default function RegisterFormPage() {
             </div>
           </div>
 
-          {/* 右側紫底活動摘要卡 */}
           <aside className="bg-[#EDE9FE]/70 rounded-3xl p-7">
             <span className="text-xs font-semibold text-[#634AE2]">你正在報名</span>
             <h3 className="text-2xl font-black text-gray-900 mt-2 leading-snug">{event.title}</h3>
@@ -198,5 +195,13 @@ export default function RegisterFormPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function RegisterFormPage() {
+  return (
+    <Suspense fallback={<div className="max-w-7xl mx-auto px-6 py-20 text-sm text-gray-400">載入報名表單中...</div>}>
+      <RegisterFormContent />
+    </Suspense>
   );
 }
