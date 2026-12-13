@@ -1,185 +1,207 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { ArrowRight, Image as ImageIcon, Footprints } from 'lucide-react';
+import { useParams, useRouter } from 'next/navigation';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import Stepper from '@/components/Stepper';
 import { useApp } from '@/context/AppContext';
 
-function EventDetailContent() {
+const SKILL_OPTIONS = ['UI／UX 設計', '產品企劃', '前端開發', '後端開發', '其他(自行填寫)'];
+const DESIRED_OPTIONS = ['前端開發', '後端開發', '行銷策略', '都可以'];
+
+function RegisterFormContent() {
   const params = useParams();
-  const { events } = useApp();
+  const router = useRouter();
+  const { events, draft, updateDraft } = useApp();
   const eventId = Array.isArray(params?.id) ? params.id[0] : params?.id;
   const event = events.find((e) => e.id === eventId) || events[0];
-  const [activeTab, setActiveTab] = useState<'intro' | 'schedule' | 'rules'>('intro');
+
+  const toggleMySkill = (skill: string) => {
+    const exists = draft.mySkills.includes(skill);
+    updateDraft({
+      mySkills: exists
+        ? draft.mySkills.filter((s) => s !== skill)
+        : [...draft.mySkills, skill],
+    });
+  };
+
+  const toggleDesiredSkill = (skill: string) => {
+    const exists = draft.desiredSkills.includes(skill);
+    updateDraft({
+      desiredSkills: exists
+        ? draft.desiredSkills.filter((s) => s !== skill)
+        : [...draft.desiredSkills, skill],
+    });
+  };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8">
-      {/* 麵包屑 */}
-      <div className="text-xs text-gray-400 mb-4">
-        探索活動 / {event.category} / <span className="text-gray-600">{event.title}</span>
-      </div>
+    <div className="max-w-7xl mx-auto px-6 pb-16">
+      <Stepper currentStep={1} />
 
-      {/* 頂部寬幅橫幅 Banner */}
-      <div className="relative w-full h-56 md:h-64 rounded-3xl overflow-hidden bg-gray-100 flex items-center justify-center mb-8">
-        <img
-          src={event.bannerUrl}
-          alt={event.title}
-          className="w-full h-full object-cover"
-          onError={(e) => {
-            e.currentTarget.style.display = 'none';
-          }}
-        />
-        <div className="flex flex-col items-center text-gray-400 text-xs gap-1">
-          <ImageIcon className="w-7 h-7" />
-          <span>橫幅素材路徑：{event.bannerUrl}</span>
-        </div>
-      </div>
+      <div className="max-w-5xl mx-auto mt-4">
+        <h1 className="text-3xl font-black text-gray-900">一個人出發，找到合拍隊友。</h1>
+        <p className="text-sm text-gray-500 mt-2">
+          先填寫個人資料與隊友偏好，再透過測驗探索合作風格。標示 * 為必填。
+        </p>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        {/* 左側主要內容區 */}
-        <div className="lg:col-span-2">
-          <div className="flex flex-wrap gap-2 text-xs font-medium text-[#634AE2]">
-            {event.tags.map((tag) => (
-              <span key={tag}>{tag}</span>
-            ))}
-          </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8 items-start">
+          <div className="lg:col-span-2 space-y-6">
+            <div className="bg-white rounded-3xl border border-gray-100 p-7 shadow-2xs">
+              <h2 className="text-base font-bold text-gray-900">01 基本資料</h2>
 
-          <h1 className="text-3xl font-black text-gray-900 mt-2">{event.title}</h1>
-          <p className="text-sm text-gray-500 mt-1">主辦單位：{event.organizer}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1.5">姓名 *</label>
+                  <input
+                    type="text"
+                    value={draft.name}
+                    onChange={(e) => updateDraft({ name: e.target.value })}
+                    className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#634AE2]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1.5">電子郵件 *</label>
+                  <input
+                    type="email"
+                    value={draft.email}
+                    onChange={(e) => updateDraft({ email: e.target.value })}
+                    className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#634AE2]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1.5">學校／公司 *</label>
+                  <input
+                    type="text"
+                    value={draft.school}
+                    onChange={(e) => updateDraft({ school: e.target.value })}
+                    className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#634AE2]"
+                  />
+                </div>
+              </div>
 
-          {/* 分頁籤 */}
-          <div className="flex items-center gap-8 border-b border-gray-200 mt-8 text-sm">
-            {[
-              { key: 'intro', label: '活動介紹' },
-              { key: 'schedule', label: '活動時程' },
-              { key: 'rules', label: '參賽須知' },
-            ].map((tab) => (
+              <div className="border-t border-gray-100 my-6 pt-6">
+                <h2 className="text-base font-bold text-gray-900">02 你的專長</h2>
+                <label className="block text-xs text-gray-500 mt-3 mb-2">擅長領域 *（可複選）</label>
+
+                <div className="flex flex-wrap gap-2.5">
+                  {SKILL_OPTIONS.map((skill) => {
+                    const selected = draft.mySkills.includes(skill);
+                    return (
+                      <button
+                        key={skill}
+                        type="button"
+                        onClick={() => toggleMySkill(skill)}
+                        className={`px-4 py-2 rounded-xl text-xs font-medium transition ${
+                          selected
+                            ? 'bg-[#EDE9FE] text-[#634AE2] font-semibold'
+                            : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        }`}
+                      >
+                        {skill}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <label className="block text-xs text-gray-500 mt-5 mb-2">自我介紹</label>
+                <div className="relative">
+                  <textarea
+                    rows={3}
+                    maxLength={200}
+                    value={draft.bio}
+                    onChange={(e) => updateDraft({ bio: e.target.value })}
+                    className="w-full border border-gray-200 rounded-2xl p-3.5 text-sm outline-none focus:border-[#634AE2]"
+                  />
+                  <span className="absolute bottom-3 right-3 text-[11px] text-gray-400">
+                    {draft.bio.length} / 200
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl border border-gray-100 p-7 shadow-2xs">
+              <h2 className="text-base font-bold text-gray-900">03 你想認識怎樣的隊友？</h2>
+              <label className="block text-xs text-gray-500 mt-3 mb-2">
+                希望隊友具備的專長（可複選，選填）
+              </label>
+
+              <div className="flex flex-wrap gap-2.5">
+                {DESIRED_OPTIONS.map((skill) => {
+                  const selected = draft.desiredSkills.includes(skill);
+                  return (
+                    <button
+                      key={skill}
+                      type="button"
+                      onClick={() => toggleDesiredSkill(skill)}
+                      className={`px-4 py-2 rounded-xl text-xs font-medium transition ${
+                        selected
+                          ? 'bg-[#EDE9FE] text-[#634AE2] font-semibold'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      }`}
+                    >
+                      {skill}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <p className="text-xs text-gray-400 mt-4">
+                系統會結合你的偏好與測驗結果，推薦合拍的隊伍。
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <Link
+                href={`/events/${event.id}`}
+                className="inline-flex items-center gap-2 bg-[#EFECE6] hover:bg-gray-200 text-gray-700 text-xs font-medium px-5 py-3 rounded-xl transition"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>返回活動</span>
+              </Link>
+
+              <span className="text-xs text-gray-400 hidden sm:inline">
+                資料僅供本次活動與隊伍媒合使用。
+              </span>
+
               <button
-                key={tab.key}
                 type="button"
-                onClick={() => setActiveTab(tab.key as typeof activeTab)}
-                className={`pb-3 font-medium transition relative ${
-                  activeTab === tab.key
-                    ? 'text-[#634AE2] font-semibold'
-                    : 'text-gray-500 hover:text-gray-800'
-                }`}
+                onClick={() => router.push(`/events/${event.id}/register/quiz`)}
+                className="inline-flex items-center gap-2 bg-[#634AE2] hover:bg-[#5239D1] text-white text-sm font-semibold px-7 py-3.5 rounded-xl transition"
               >
-                {tab.label}
-                {activeTab === tab.key && (
-                  <span className="absolute bottom-0 left-0 w-full h-0.5 bg-[#634AE2]" />
-                )}
+                <span>儲存並前往測驗</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
-            ))}
-          </div>
-
-          {/* 活動時程進度軸 */}
-          <div className="mt-8">
-            <h2 className="text-base font-bold text-gray-900">活動時程</h2>
-            <div className="mt-6 max-w-md">
-              <div className="relative h-1.5 bg-gray-200 rounded-full">
-                <div className="w-3/5 h-full bg-[#634AE2] rounded-full" />
-                <Footprints className="w-5 h-5 text-[#634AE2] absolute -top-6 left-[55%]" />
-              </div>
-              <div className="flex justify-between text-xs font-medium text-gray-700 mt-3">
-                <span>11.30 報名截止</span>
-                <span>→</span>
-                <span>12.05 媒合確認</span>
-                <span>→</span>
-                <span>12.19–20 現場挑戰</span>
-              </div>
             </div>
           </div>
 
-          {/* 活動核心標語與描述 */}
-          <div className="mt-10">
-            <h2 className="text-2xl font-bold text-gray-900">{event.headline}</h2>
-            <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line mt-3">
-              {event.description}
-            </p>
-          </div>
+          <aside className="bg-[#EDE9FE]/70 rounded-3xl p-7">
+            <span className="text-xs font-semibold text-[#634AE2]">你正在報名</span>
+            <h3 className="text-2xl font-black text-gray-900 mt-2 leading-snug">{event.title}</h3>
+            <p className="text-xs text-gray-500 mt-2">12.19 — 12.20 ／ 藝文中心</p>
 
-          {/* 01 / 02 / 03 特色卡片 */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
-            {[
-              {
-                num: '01',
-                title: '跨域共創',
-                desc: '歡迎所有系所的學生，一起創造無限可能',
-              },
-              {
-                num: '02',
-                title: '導師陪跑',
-                desc: '業界導師提供回饋，協助團隊聚焦問題與提案。',
-              },
-              {
-                num: '03',
-                title: '成果發表',
-                desc: '完成原型與簡報，向評審展現團隊的創新實力。',
-              },
-            ].map((item) => (
-              <div
-                key={item.num}
-                className="bg-white rounded-2xl border border-gray-100 p-5 shadow-2xs"
-              >
-                <span className="text-xs font-bold text-[#634AE2]">{item.num}</span>
-                <h3 className="text-base font-bold text-gray-900 mt-1">{item.title}</h3>
-                <p className="text-xs text-gray-500 leading-relaxed mt-2">{item.desc}</p>
-              </div>
-            ))}
-          </div>
+            <div className="border-t border-purple-200/60 my-6 pt-6">
+              <h4 className="text-base font-bold text-gray-900">一個人，也能找到好隊友。</h4>
+              <p className="text-xs text-gray-600 leading-relaxed mt-2">
+                接下來的 8 道小問題，會幫助我們了解你的合作風格，推薦最適合你的團隊。
+              </p>
+            </div>
+
+            <div>
+              <div className="text-xs font-semibold text-[#634AE2]">約 2 分鐘完成測驗</div>
+              <p className="text-xs text-gray-500 mt-1">完成測驗後，即可查看適合你的隊伍。</p>
+            </div>
+          </aside>
         </div>
-
-        {/* 右側懸浮報名資訊卡片 */}
-        <aside className="bg-white rounded-3xl border border-gray-100 p-7 shadow-sm sticky top-28">
-          <span className="text-xs font-semibold text-[#634AE2]">報名開放中</span>
-          <h3 className="text-xl font-bold text-gray-900 mt-1">準備好迎接下一個挑戰？</h3>
-
-          <dl className="mt-6 space-y-4 text-sm">
-            <div>
-              <dt className="text-xs text-gray-400">活動日期</dt>
-              <dd className="font-semibold text-gray-800 mt-0.5">{event.dateRange}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-gray-400">活動地點</dt>
-              <dd className="font-semibold text-gray-800 mt-0.5">{event.location}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-gray-400">參賽資格</dt>
-              <dd className="font-semibold text-gray-800 mt-0.5">{event.eligibility}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-gray-400">組隊方式</dt>
-              <dd className="font-semibold text-gray-800 mt-0.5">{event.teamSize}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-gray-400">報名截止</dt>
-              <dd className="font-semibold text-gray-800 mt-0.5">{event.deadline}</dd>
-            </div>
-          </dl>
-
-          <div className="border-t border-gray-100 my-6 pt-5">
-            <div className="text-2xl font-black text-gray-900">{event.fee}</div>
-            {event.feeNote && <div className="text-xs text-gray-400 mt-0.5">{event.feeNote}</div>}
-          </div>
-
-          <Link
-            href={`/events/${event.id}/register`}
-            className="w-full bg-[#634AE2] hover:bg-[#5239D1] text-white font-semibold text-sm py-3.5 rounded-xl flex items-center justify-center gap-2 transition"
-          >
-            <span>立即報名</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </aside>
       </div>
     </div>
   );
 }
 
-export default function EventDetailPage() {
+export default function RegisterFormPage() {
   return (
-    <Suspense fallback={<div className="max-w-7xl mx-auto px-6 py-20 text-sm text-gray-400">載入活動詳情中...</div>}>
-      <EventDetailContent />
+    <Suspense fallback={<div className="max-w-7xl mx-auto px-6 py-20 text-sm text-gray-400">載入報名表單中...</div>}>
+      <RegisterFormContent />
     </Suspense>
   );
 }
