@@ -119,13 +119,10 @@ function EventDetailContent() {
             </div>
 
             {/* 活動時程進度條（水平線精準穿過三個圓圈正中央） */}
+            {/* 活動時程進度條（水平線精準穿過三個圓圈正中央） */}
             <div className="mt-8 bg-white rounded-3xl border border-gray-100 p-6 shadow-2xs">
-              <div className="flex items-center justify-between mb-6">
+              <div className="mb-6">
                 <h2 className="text-base font-bold text-gray-900">活動時程與目前進度</h2>
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#634AE2] bg-[#EDE9FE] px-3 py-1 rounded-full">
-                  <span className="w-2 h-2 rounded-full bg-[#634AE2] animate-ping" />
-                  <span>目前階段：隊友媒合確認中</span>
-                </span>
               </div>
 
               <div className="relative grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -141,11 +138,7 @@ function EventDetailContent() {
                   return (
                     <div
                       key={step.title}
-                      className={`relative z-10 flex flex-col items-start md:items-center text-left md:text-center p-4 rounded-2xl transition ${
-                        isCurrent
-                          ? 'border border-[#634AE2]/35 shadow-2xs'
-                          : 'bg-transparent'
-                      }`}
+                      className="relative z-10 flex flex-col items-start md:items-center text-left md:text-center p-4 rounded-2xl transition bg-transparent"
                     >
                       {/* 節點圓圈 */}
                       <div
