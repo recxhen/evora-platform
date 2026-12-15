@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Send, Maximize2, User } from 'lucide-react';
 import Stepper from '@/components/Stepper';
-import { RECOMMENDED_TEAMS } from '@/data/mockData';
-import { useApp } from '@/context/AppContext';
+import { RECOMMENDED_TEAMS, calculateUserPersona } from '@/data/mockData';import { useApp } from '@/context/AppContext';
+
 
 function TeamDetailContent() {
   const params = useParams();
@@ -29,21 +29,23 @@ function TeamDetailContent() {
   };
 
   const handleApplyAndComplete = () => {
-    addRegistration({
-      ticketId: `EVT-2026-${Math.floor(10000 + Math.random() * 90000)}`,
-      participantName: draft.name,
-      email: draft.email,
-      school: draft.school,
-      eventId: event.id,
-      eventTitle: event.title,
-      skills: draft.mySkills,
-      collabType: 'WLPT',
-      teamStatus: '等待隊長回覆',
-      teamName: team.name,
-      registeredAt: '2026-12-14 01:56',
-    });
-    router.push(`/events/${event.id}/register/complete?team=${encodeURIComponent(team.name)}`);
-  };
+  const userPersona = calculateUserPersona(draft.quizAnswers || {});
+  addRegistration({
+    ticketId: `EVT-2026-${Math.floor(10000 + Math.random() * 90000)}`,
+    participantName: draft.name,
+    email: draft.email,
+    school: draft.school,
+    eventId: event.id,
+    eventTitle: event.title,
+    skills: draft.mySkills,
+    collabType: 'WLPT',
+    personaId: userPersona.id,
+    teamStatus: '等待隊長回覆',
+    teamName: team.name,
+    registeredAt: '2026-12-15 17:20',
+  });
+  router.push(`/events/${event.id}/register/complete?team=${encodeURIComponent(team.name)}`);
+};
 
   return (
     <div className="max-w-7xl mx-auto px-6 pb-20">

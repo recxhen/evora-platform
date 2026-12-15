@@ -10,7 +10,7 @@ import { useApp } from '@/context/AppContext';
 function QuizContent() {
   const params = useParams();
   const router = useRouter();
-  const { events } = useApp();
+  const { events, updateDraft } = useApp();
 
   const eventId = Array.isArray(params?.id) ? params.id[0] : params?.id;
   const event = events.find((e) => e.id === eventId) || events[0];
@@ -23,7 +23,6 @@ function QuizContent() {
   const totalPages = Math.max(...QUIZ_QUESTIONS.map((q) => q.page));
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [answers, setAnswers] = useState<Record<number, number[]>>({});
-  const [otherText, setOtherText] = useState<string>(''); // 第 6 題「其他」填寫文字
 
   // 篩選出目前頁碼要顯示的題目
   const currentQuestions = QUIZ_QUESTIONS.filter((q) => q.page === currentPage);
@@ -37,18 +36,14 @@ function QuizContent() {
     setAnswers((prev) => {
       const currentSelected = prev[qId] || [];
 
-      // 若為單選題，直接取代為新選項
       if (maxSelect === 1) {
         return { ...prev, [qId]: [optIdx] };
       }
 
-      // 若為複選題（如第 5 題最多 2 項、第 6 題最多 3 項）
       if (currentSelected.includes(optIdx)) {
-        // 已選過則取消選取
         return { ...prev, [qId]: currentSelected.filter((idx) => idx !== optIdx) };
       }
       if (currentSelected.length >= maxSelect) {
-        // 超過上限時，移除最早選的那一項並加入最新選項
         return { ...prev, [qId]: [...currentSelected.slice(1), optIdx] };
       }
       return { ...prev, [qId]: [...currentSelected, optIdx] };
@@ -64,8 +59,9 @@ function QuizContent() {
     }
   };
 
-  // 卡片右下角「下一頁 → / 查看測驗結果 →」邏輯
+  // 卡片右下角「下一頁 → / 查看你的配對結果 →」邏輯，同步將作答存入 AppContext
   const handleNextStep = () => {
+    updateDraft({ quizAnswers: answers });
     if (currentPage < totalPages) {
       setCurrentPage((prev) => prev + 1);
     } else {
@@ -81,7 +77,8 @@ function QuizContent() {
       <div className="max-w-5xl mx-auto mt-4">
         <h1 className="text-3xl font-black text-gray-900">你值得被了解</h1>
         <p className="text-sm text-gray-500 mt-2">
-          沒有標準答案，選擇最直覺的答案。{currentPage === 3 || currentPage === 4 ? '本題可依說明複選。' : '每題皆為單選。'}
+          沒有標準答案，選擇最直覺的答案。
+          {currentPage === 3 || currentPage === 4 ? '本題可依說明複選。' : '每題皆為單選。'}
         </p>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-8 items-start">
@@ -124,47 +121,36 @@ function QuizContent() {
                       {/* 選項按鈕列表 */}
                       <div className="space-y-2.5 mt-4 pl-6">
                         {q.options.map((opt, idx) => {
-                          const isSelected = selectedList.includes(idx);
-                          const isOtherOption = opt.startsWith('其他：');
+                          const selectedOrder = selectedList.indexOf(idx);
+                          const isSelected = selectedOrder !== -1;
 
                           return (
                             <div
                               key={idx}
                               onClick={() => handleSelectOption(q.id, idx, q.maxSelect)}
-                              className={`w-full text-left px-4 py-3.5 rounded-xl text-xs flex items-center gap-3 cursor-pointer transition ${
+                              className={`w-full text-left px-4 py-3.5 rounded-xl text-xs flex items-center justify-between gap-3 cursor-pointer transition ${
                                 isSelected
                                   ? 'bg-[#EDE9FE] text-[#634AE2] font-medium'
                                   : 'bg-[#F7F7F7] text-gray-600 hover:bg-gray-100'
                               }`}
                             >
-                              {/* 圓形選取點 */}
-                              <span
-                                className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
-                                  isSelected
-                                    ? 'border-[#634AE2] bg-[#634AE2]'
-                                    : 'border-gray-300 bg-white'
-                                }`}
-                              />
-
-                              {/* 若為第 6 題「其他：________。」則提供行內輸入框 */}
-                              {isOtherOption ? (
-                                <div className="flex items-center gap-1 flex-1">
-                                  <span>其他：</span>
-                                  <input
-                                    type="text"
-                                    value={otherText}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      if (!isSelected) handleSelectOption(q.id, idx, q.maxSelect);
-                                    }}
-                                    onChange={(e) => setOtherText(e.target.value)}
-                                    placeholder="請輸入擅長項目"
-                                    className="border-b border-gray-400 bg-transparent outline-none px-1 py-0.5 text-xs w-48 focus:border-[#634AE2]"
-                                  />
-                                  <span>。</span>
-                                </div>
-                              ) : (
+                              <div className="flex items-center gap-3">
+                                {/* 圓形選取點 */}
+                                <span
+                                  className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
+                                    isSelected
+                                      ? 'border-[#634AE2] bg-[#634AE2]'
+                                      : 'border-gray-300 bg-white'
+                                  }`}
+                                />
                                 <span className="leading-relaxed">{opt}</span>
+                              </div>
+
+                              {/* 複選題（第 5、6 題）自動顯示「主要 / 次要」標籤 */}
+                              {q.maxSelect > 1 && isSelected && (
+                                <span className="shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#634AE2] text-white">
+                                  {selectedOrder === 0 ? '主要' : '次要'}
+                                </span>
                               )}
                             </div>
                           );
@@ -175,30 +161,41 @@ function QuizContent() {
                 })}
               </div>
 
-              {/* 卡片底部操作列（第 1~4 頁顯示文字連結「下一頁 →」，第 5 頁顯示紫色按鈕「查看測驗結果 →」） */}
-              <div className="flex items-center justify-between pt-4 border-t border-gray-100 text-xs">
-                <span className="text-gray-400">
-                  {currentPage >= 3 || answeredCount > 0 ? '已自動儲存回答' : ''}
-                </span>
-
+              {/* 卡片底部操作列：第 1~4 頁顯示分頁按鈕，第 5 頁升級為全寬高辨識度引導橫幅 */}
+              <div className="pt-5 mt-4 border-t border-gray-100">
                 {currentPage < totalPages ? (
-                  <button
-                    type="button"
-                    onClick={handleNextStep}
-                    className="inline-flex items-center gap-1.5 font-semibold text-[#634AE2] hover:underline"
-                  >
-                    <span>下一頁</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-gray-400">已自動儲存回答</span>
+                    <button
+                      type="button"
+                      onClick={handleNextStep}
+                      className="inline-flex items-center gap-1.5 bg-[#F3F0FF] hover:bg-[#E5DFFF] text-[#634AE2] font-bold px-5 py-2.5 rounded-xl transition"
+                    >
+                      <span>
+                        下一頁（第 {currentPage + 1} / {totalPages} 頁）
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={handleNextStep}
-                    className="inline-flex items-center gap-2 bg-[#634AE2] hover:bg-[#5239D1] text-white font-semibold px-6 py-3 rounded-xl transition"
-                  >
-                    <span>查看測驗結果</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="bg-[#231B38] text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <div className="text-xs font-bold text-[#D9F99D]">
+                        太棒了！你已完成全部題目
+                      </div>
+                      <p className="text-xs text-gray-300 mt-1">
+                        點擊右側按鈕，立即查看你的合作風格分析與高契合度隊友推薦。
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleNextStep}
+                      className="shrink-0 inline-flex items-center justify-center gap-2 bg-[#D9F99D] hover:bg-[#c8f07d] text-gray-900 text-sm font-black px-7 py-3.5 rounded-xl transition shadow-md"
+                    >
+                      <span>查看你的配對結果</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -246,7 +243,11 @@ function QuizContent() {
 
 export default function QuizPage() {
   return (
-    <Suspense fallback={<div className="max-w-7xl mx-auto px-6 py-20 text-sm text-gray-400">載入測驗中...</div>}>
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-6 py-20 text-sm text-gray-400">載入測驗中...</div>
+      }
+    >
       <QuizContent />
     </Suspense>
   );

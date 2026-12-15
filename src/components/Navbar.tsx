@@ -1,35 +1,28 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { ChevronDown, UserCheck, Briefcase } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { LogOut, UserCheck, Briefcase } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 
-export default function Navbar() {
+function NavbarContent() {
   const pathname = usePathname();
-  const router = useRouter();
-  const { role, setRole } = useApp();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { role } = useApp();
 
-  const handleSwitchRole = (targetRole: 'participant' | 'organizer') => {
-    setRole(targetRole);
-    setMenuOpen(false);
-    if (targetRole === 'organizer') {
-      router.push('/organizer');
-    } else {
-      router.push('/');
-    }
-  };
+  // 在登入畫面不顯示頂部導覽列
+  if (pathname === '/login') {
+    return null;
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur border-b border-gray-100">
       <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-        {/* 左側品牌 Logo 區 + 主選單（gap-9 讓選單適度往右推一點） */}
-        <div className="flex items-center gap-15">
+        {/* 左側品牌 Logo 區 + 主選單 */}
+        <div className="flex items-center gap-9">
           <Link
             href={role === 'organizer' ? '/organizer' : '/'}
-            className="inline-flex items-center gap-4 shrink-0"
+            className="inline-flex items-center gap-2 shrink-0"
           >
             <img
               src="/images/evora-logo.png"
@@ -46,7 +39,7 @@ export default function Navbar() {
             )}
           </Link>
 
-          {/* 中間主選單：隨參賽者 / 主辦方身分動態切換 */}
+          {/* 中間主選單：隨報名者 / 主辦方身分動態切換 */}
           {role === 'participant' ? (
             <nav className="hidden md:flex items-center gap-7 text-sm font-medium">
               <Link
@@ -60,9 +53,9 @@ export default function Navbar() {
                 探索活動
               </Link>
               <Link
-                href="/events/hero-lab-2026/register/complete"
+                href="/my-registrations"
                 className={
-                  pathname.includes('/complete')
+                  pathname === '/my-registrations'
                     ? 'text-[#634AE2] font-semibold'
                     : 'text-gray-600 hover:text-gray-900'
                 }
@@ -106,57 +99,45 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* 右側語系與身分切換選單 */}
-        <div className="flex items-center gap-6 relative">
+        {/* 右側語系、目前登入身分與「登出／切換身分」按鈕 */}
+        <div className="flex items-center gap-4">
           <span className="text-xs text-gray-500 hidden sm:inline">繁體中文</span>
 
-          <button
-            type="button"
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="flex items-center gap-3 bg-[#F3F0FF] hover:bg-[#EAE4FF] text-gray-900 px-4 py-2 rounded-xl text-sm font-medium transition"
+          <div className="flex items-center gap-2 bg-[#F3F0FF] text-gray-900 px-3.5 py-2 rounded-xl text-xs font-semibold">
+            {role === 'participant' ? (
+              <>
+                <UserCheck className="w-3.5 h-3.5 text-[#634AE2]" />
+                <span>張員瑛（報名者）</span>
+              </>
+            ) : (
+              <>
+                <Briefcase className="w-3.5 h-3.5 text-[#634AE2]" />
+                <span>政大 X學院（主辦方）</span>
+              </>
+            )}
+          </div>
+
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 border border-gray-200 hover:border-[#634AE2] hover:text-[#634AE2] text-gray-600 px-3.5 py-2 rounded-xl text-xs font-medium transition"
           >
-            <span>{role === 'participant' ? '張員瑛' : '政大 X學院（主辦）'}</span>
-            <ChevronDown className="w-4 h-4 text-gray-600" />
-          </button>
-
-          {menuOpen && (
-            <div className="absolute right-0 top-14 w-60 bg-white border border-gray-100 shadow-lg rounded-2xl p-2 z-50">
-              <div className="px-3 py-2 text-xs text-gray-400">切換平台身分</div>
-              <button
-                type="button"
-                onClick={() => handleSwitchRole('participant')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-left transition ${
-                  role === 'participant'
-                    ? 'bg-[#F3F0FF] text-[#634AE2] font-semibold'
-                    : 'text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                <UserCheck className="w-4 h-4" />
-                <div>
-                  <div>參賽者模式</div>
-                  <div className="text-[11px] text-gray-400 font-normal">探索活動、測驗與隊友媒合</div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSwitchRole('organizer')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-left mt-1 transition ${
-                  role === 'organizer'
-                    ? 'bg-[#F3F0FF] text-[#634AE2] font-semibold'
-                    : 'text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                <Briefcase className="w-4 h-4" />
-                <div>
-                  <div>主辦方模式</div>
-                  <div className="text-[11px] text-gray-400 font-normal">發布比賽、查看報名人數與名單</div>
-                </div>
-              </button>
-            </div>
-          )}
+            <LogOut className="w-3.5 h-3.5" />
+            <span>登出 / 切換身分</span>
+          </Link>
         </div>
       </div>
     </header>
+  );
+}
+
+export default function Navbar() {
+  return (
+    <Suspense
+      fallback={
+        <header className="sticky top-0 z-50 w-full bg-white/95 border-b border-gray-100 h-20" />
+      }
+    >
+      <NavbarContent />
+    </Suspense>
   );
 }

@@ -3,9 +3,18 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Send, Maximize2, User } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Send,
+  Maximize2,
+  User,
+  ExternalLink,
+  FileText,
+  Award,
+} from 'lucide-react';
 import Stepper from '@/components/Stepper';
-import { RECOMMENDED_TEAMMATES } from '@/data/mockData';
+import { RECOMMENDED_TEAMMATES, calculateUserPersona } from '@/data/mockData';
 import { useApp } from '@/context/AppContext';
 
 function TeammateDetailContent() {
@@ -30,23 +39,25 @@ function TeammateDetailContent() {
   };
 
   const handleApplyAndComplete = () => {
-    addRegistration({
-      ticketId: `EVT-2026-${Math.floor(10000 + Math.random() * 90000)}`,
-      participantName: draft.name,
-      email: draft.email,
-      school: draft.school,
-      eventId: event.id,
-      eventTitle: event.title,
-      skills: draft.mySkills,
-      collabType: 'WLPT',
-      teamStatus: '等待隊長回覆',
-      teamName: `${mate.name} 組隊邀請`,
-      registeredAt: '2026-12-14 01:56',
-    });
-    router.push(
-      `/events/${event.id}/register/complete?team=${encodeURIComponent(mate.name + '（組隊邀請）')}`
-    );
-  };
+  const userPersona = calculateUserPersona(draft.quizAnswers || {});
+  addRegistration({
+    ticketId: `EVT-2026-${Math.floor(10000 + Math.random() * 90000)}`,
+    participantName: draft.name,
+    email: draft.email,
+    school: draft.school,
+    eventId: event.id,
+    eventTitle: event.title,
+    skills: draft.mySkills,
+    collabType: 'WLPT',
+    personaId: userPersona.id,
+    teamStatus: '等待隊長回覆',
+    teamName: `${mate.name} 組隊邀請`,
+    registeredAt: '2026-12-15 17:20',
+  });
+  router.push(
+    `/events/${event.id}/register/complete?team=${encodeURIComponent(mate.name + '（組隊邀請）')}`
+  );
+};
 
   return (
     <div className="max-w-7xl mx-auto px-6 pb-20">
@@ -62,14 +73,16 @@ function TeammateDetailContent() {
         </Link>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          {/* 左欄：紫色隊友個人大型頭像卡 */}
           <div className="bg-[#D8CCF8] rounded-3xl p-7 flex flex-col justify-between overflow-hidden min-h-[460px]">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-[11px] font-semibold text-gray-700 uppercase">
-                  {mate.id} / 正在找隊友
+                  {mate.typeCode} / 正在找隊友
                 </div>
                 <h1 className="text-3xl font-black text-gray-900 mt-1">{mate.name}</h1>
-                <p className="text-xs text-gray-700 mt-2">{mate.quote}</p>
+                <div className="text-xs font-medium text-gray-700 mt-1">{mate.school}</div>
+                <p className="text-xs text-gray-600 mt-2">{mate.quote}</p>
               </div>
 
               <div className="bg-white rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 shadow-xs shrink-0">
@@ -79,7 +92,7 @@ function TeammateDetailContent() {
                 </div>
                 <div className="text-[10px] font-semibold text-[#634AE2] border-l border-gray-100 pl-2">
                   <div>專長互補</div>
-                  <div>合作風格相近</div>
+                  <div>風格相近</div>
                 </div>
               </div>
             </div>
@@ -89,6 +102,7 @@ function TeammateDetailContent() {
             </div>
           </div>
 
+          {/* 中欄：聊一聊 */}
           <div className="bg-white rounded-3xl border border-gray-100 overflow-hidden flex flex-col min-h-[460px]">
             <div className="bg-[#D8CCF8] px-6 py-4 flex items-center justify-between">
               <div>
@@ -143,44 +157,99 @@ function TeammateDetailContent() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-6">
-            <div className="bg-white rounded-3xl border border-gray-100 p-6">
-              <h2 className="text-base font-bold text-gray-900">關於我</h2>
-              <p className="text-xs text-gray-600 leading-relaxed mt-3">{mate.about}</p>
-              <div className="flex flex-wrap gap-2 mt-5">
-                {mate.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-3.5 py-1.5 rounded-xl bg-[#F3F0FF] text-[#634AE2] text-xs font-medium"
-                  >
-                    {tag}
+          {/* 右欄：關於我 + 履歷作品集 + 協作紀錄 + 組隊按鈕 */}
+          <div className="flex flex-col justify-between gap-5">
+            <div className="bg-white rounded-3xl border border-gray-100 p-6 space-y-5">
+              <div>
+                <h2 className="text-base font-bold text-gray-900">關於我</h2>
+                <p className="text-xs text-gray-600 leading-relaxed mt-2">{mate.about}</p>
+                <div className="flex flex-wrap gap-1.5 mt-3">
+                  {mate.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="px-3 py-1 rounded-xl bg-[#F3F0FF] text-[#634AE2] text-[11px] font-medium"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* 新增：個人履歷、LinkedIn 與作品集檢視區 */}
+              <div className="border-t border-gray-100 pt-4">
+                <h3 className="text-xs font-bold text-gray-900 mb-2.5">經歷與作品集</h3>
+                <div className="space-y-2 text-xs">
+                  {mate.linkedinUrl && (
+                    <a
+                      href={mate.linkedinUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50 hover:bg-[#F3F0FF] text-gray-700 hover:text-[#634AE2] transition"
+                    >
+                      <span>LinkedIn 個人檔案</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                  {mate.portfolioUrl && (
+                    <a
+                      href={mate.portfolioUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50 hover:bg-[#F3F0FF] text-gray-700 hover:text-[#634AE2] transition"
+                    >
+                      <span>個人作品集 / GitHub</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                  {mate.cvFileName && (
+                    <button
+                      type="button"
+                      onClick={() => alert(`正在預覽履歷檔案：${mate.cvFileName}`)}
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50 hover:bg-[#F3F0FF] text-gray-700 hover:text-[#634AE2] transition"
+                    >
+                      <span className="truncate pr-2">CV：{mate.cvFileName}</span>
+                      <FileText className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* 新增：過往協作完賽認證（低壓力正向評價機制） */}
+              <div className="border-t border-gray-100 pt-4">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold text-gray-900 inline-flex items-center gap-1">
+                    <Award className="w-3.5 h-3.5 text-[#634AE2]" />
+                    <span>過往隊友認證</span>
                   </span>
-                ))}
+                  <span className="text-[11px] text-gray-400">
+                    完賽 {mate.completedEventsCount} 次
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {mate.endorsements.map((end) => (
+                    <span
+                      key={end.label}
+                      className="px-2.5 py-1 rounded-lg bg-[#F3F6EA] text-[#4D7C0F] text-[11px] font-medium"
+                    >
+                      {end.label} +{end.count}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
 
             <div className="bg-white rounded-3xl border border-gray-100 p-6">
-              <h2 className="text-xl font-black text-gray-900">下定決心了嗎？</h2>
-              <div className="text-xs text-gray-400 mt-4">我們正在尋找</div>
-              <div className="text-sm font-bold text-[#634AE2] mt-1">
-                UI／UX 設計 ・ 產品企劃
-              </div>
-
-              <div className="border-t border-gray-100 my-5" />
-
+              <h2 className="text-lg font-black text-gray-900">下定決心了嗎？</h2>
               <button
                 type="button"
                 onClick={handleApplyAndComplete}
-                className="w-full bg-[#634AE2] hover:bg-[#5239D1] text-white text-xs font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 transition"
+                className="mt-4 w-full bg-[#634AE2] hover:bg-[#5239D1] text-white text-xs font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition shadow-md shadow-[#634AE2]/20"
               >
                 <span>申請組隊並完成報名</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-
-              <p className="text-[11px] text-gray-400 leading-relaxed mt-4">
-                送出後將進入活動報名程序；入隊申請會在對方確認後成功。
-                <br />
-                我們會透過電子郵件通知你結果。
+              <p className="text-[11px] text-gray-400 leading-relaxed mt-3">
+                送出後將完成活動報名；入隊申請會在對方確認後成功。
               </p>
             </div>
           </div>
