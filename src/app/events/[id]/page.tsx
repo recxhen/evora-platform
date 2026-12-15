@@ -36,7 +36,7 @@ function EventDetailContent() {
 
   return (
     <div className="w-full pb-16">
-      {/* 1. 真正的全螢幕滿版 Banner（緊貼 Navbar 下方，左右 100% 滿版無留白） */}
+      {/* 1. 全螢幕滿版 Banner（緊貼 Navbar 下方，左右 100% 滿版無留白） */}
       <div className="relative w-full h-64 sm:h-80 md:h-[360px] bg-gray-900 overflow-hidden">
         <img
           src={event.bannerUrl}
@@ -60,6 +60,7 @@ function EventDetailContent() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+          {/* 左側主要內容區 */}
           <div className="lg:col-span-2">
             <div className="flex flex-wrap gap-2 text-xs font-medium text-[#634AE2]">
               {event.tags.map((tag) => (
@@ -117,7 +118,7 @@ function EventDetailContent() {
               ))}
             </div>
 
-            {/* 活動時程進度條 */}
+            {/* 活動時程進度條（水平線精準穿過三個圓圈正中央） */}
             <div className="mt-8 bg-white rounded-3xl border border-gray-100 p-6 shadow-2xs">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-base font-bold text-gray-900">活動時程與目前進度</h2>
@@ -128,7 +129,8 @@ function EventDetailContent() {
               </div>
 
               <div className="relative grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="hidden md:block absolute top-5 left-[16%] right-[16%] h-1 bg-gray-200 rounded-full z-0">
+                {/* 桌面版橫向進度連線底軌：top-9 (36px) = 卡片 p-4 (16px) + 圓圈半徑 (20px)，精準穿過圓心 */}
+                <div className="hidden md:block absolute top-9 -translate-y-1/2 left-[16.66%] right-[16.66%] h-1 bg-gray-200 rounded-full z-0">
                   <div className="w-1/2 h-full bg-[#634AE2] rounded-full" />
                 </div>
 
@@ -141,22 +143,24 @@ function EventDetailContent() {
                       key={step.title}
                       className={`relative z-10 flex flex-col items-start md:items-center text-left md:text-center p-4 rounded-2xl transition ${
                         isCurrent
-                          ? 'bg-[#F3F0FF]/70 border border-[#634AE2]/30'
+                          ? 'border border-[#634AE2]/35 shadow-2xs'
                           : 'bg-transparent'
                       }`}
                     >
+                      {/* 節點圓圈 */}
                       <div
                         className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs shadow-xs ${
                           isCompleted
                             ? 'bg-[#634AE2] text-white'
                             : isCurrent
-                              ? 'bg-[#634AE2] text-white ring-4 ring-[#634AE2]/25'
+                              ? 'bg-[#634AE2] text-white ring-4 ring-[#EDE9FE]'
                               : 'bg-white border-2 border-gray-300 text-gray-400'
                         }`}
                       >
                         {isCompleted ? <Check className="w-4 h-4" /> : isCurrent ? 'NOW' : '03'}
                       </div>
 
+                      {/* 狀態標籤 */}
                       <span
                         className={`mt-3 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                           isCompleted
@@ -257,7 +261,11 @@ function EventDetailContent() {
 
 export default function EventDetailPage() {
   return (
-    <Suspense fallback={<div className="max-w-7xl mx-auto px-6 py-20 text-sm text-gray-400">載入活動詳情中...</div>}>
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-6 py-20 text-sm text-gray-400">載入活動詳情中...</div>
+      }
+    >
       <EventDetailContent />
     </Suspense>
   );
