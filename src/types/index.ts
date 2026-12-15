@@ -82,3 +82,13 @@ export interface RegistrationRecord {
   teamName?: string;
   registeredAt: string;
 }
+export interface TeammateReviewRecord {
+  id: string;
+  eventId: string;
+  eventTitle: string;
+  teammateName: string;
+  teammateRole: string;
+  selectedTags: string[];
+  comment?: string;
+  createdAt: string;
+}

@@ -2,7 +2,7 @@
 
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,14 +12,20 @@ import {
   ExternalLink,
   FileText,
   Award,
+  Sparkles,
 } from 'lucide-react';
 import Stepper from '@/components/Stepper';
-import { RECOMMENDED_TEAMMATES, calculateUserPersona } from '@/data/mockData';
+import {
+  RECOMMENDED_TEAMMATES,
+  calculateUserPersona,
+  getPersonaById,
+} from '@/data/mockData';
 import { useApp } from '@/context/AppContext';
 
 function TeammateDetailContent() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { events, draft, addRegistration } = useApp();
 
   const eventId = Array.isArray(params?.id) ? params.id[0] : params?.id;
@@ -28,6 +34,10 @@ function TeammateDetailContent() {
   const event = events.find((e) => e.id === eventId) || events[0];
   const mate =
     RECOMMENDED_TEAMMATES.find((m) => m.id === userId) || RECOMMENDED_TEAMMATES[0];
+
+  // 讀取 URL 上的 ?persona=xx 或該隊友預設的 personaId
+  const personaParam = searchParams.get('persona') || mate.personaId;
+  const matePersona = getPersonaById(personaParam);
 
   const [inputText, setInputText] = useState('');
   const [messages, setMessages] = useState<string[]>([]);
@@ -39,25 +49,25 @@ function TeammateDetailContent() {
   };
 
   const handleApplyAndComplete = () => {
-  const userPersona = calculateUserPersona(draft.quizAnswers || {});
-  addRegistration({
-    ticketId: `EVT-2026-${Math.floor(10000 + Math.random() * 90000)}`,
-    participantName: draft.name,
-    email: draft.email,
-    school: draft.school,
-    eventId: event.id,
-    eventTitle: event.title,
-    skills: draft.mySkills,
-    collabType: 'WLPT',
-    personaId: userPersona.id,
-    teamStatus: '等待隊長回覆',
-    teamName: `${mate.name} 組隊邀請`,
-    registeredAt: '2026-12-15 17:20',
-  });
-  router.push(
-    `/events/${event.id}/register/complete?team=${encodeURIComponent(mate.name + '（組隊邀請）')}`
-  );
-};
+    const userPersona = calculateUserPersona(draft.quizAnswers || {});
+    addRegistration({
+      ticketId: `EVT-2026-${Math.floor(10000 + Math.random() * 90000)}`,
+      participantName: draft.name,
+      email: draft.email,
+      school: draft.school,
+      eventId: event.id,
+      eventTitle: event.title,
+      skills: draft.mySkills,
+      collabType: 'WLPT',
+      personaId: userPersona.id,
+      teamStatus: '等待隊長回覆',
+      teamName: `${mate.name} 組隊邀請`,
+      registeredAt: '2026-12-15 19:05',
+    });
+    router.push(
+      `/events/${event.id}/register/complete?team=${encodeURIComponent(mate.name + '（組隊邀請）')}`
+    );
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-6 pb-20">
@@ -72,13 +82,71 @@ function TeammateDetailContent() {
           <span>返回媒合結果</span>
         </Link>
 
+        {/* 頂部橫幅：與配對結果頁完全一致的「EVORA PERSONA 角色圖卡」 */}
+        <div className="bg-[#EDE9FE]/80 border border-[#634AE2]/20 rounded-3xl p-7 md:p-8 mb-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* 左側：隊友競賽角色編號、名稱、金句、完整描述與核心特質 */}
+          <div className="lg:col-span-7">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#634AE2] uppercase bg-white/80 px-3 py-1 rounded-full">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>TEAMMATE PERSONA ・ {mate.name} 的競賽角色</span>
+            </div>
+
+            <h2 className="text-3xl font-black text-gray-900 mt-3">
+              {matePersona.id}｜{matePersona.name}
+            </h2>
+            <p className="text-sm font-bold text-[#634AE2] mt-1.5">「{matePersona.tagline}」</p>
+
+            <p className="text-xs text-gray-700 leading-relaxed mt-3">{matePersona.description}</p>
+
+            {/* 核心特質標籤 */}
+            <div className="flex flex-wrap items-center gap-2 mt-4">
+              <span className="text-xs font-bold text-gray-500">核心特質：</span>
+              {matePersona.traits.map((trait) => (
+                <span
+                  key={trait}
+                  className="px-3 py-1 rounded-full bg-[#634AE2] text-white text-xs font-semibold"
+                >
+                  {trait}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* 右側：白色互補角色卡片與合作補充 */}
+          <div className="lg:col-span-5 lg:border-l lg:border-purple-200 lg:pl-8 space-y-4">
+            <div className="bg-white/85 rounded-2xl p-5">
+              <div className="text-xs font-semibold text-gray-500">
+                {mate.name} 最適合搭配的互補角色
+              </div>
+              <div className="flex flex-wrap gap-2 mt-2.5">
+                {matePersona.recommendedPartners.map((partner) => (
+                  <span
+                    key={partner}
+                    className="px-3 py-1.5 rounded-xl bg-[#F3F0FF] text-[#634AE2] text-xs font-bold"
+                  >
+                    {partner}
+                  </span>
+                ))}
+              </div>
+              <p className="text-xs text-gray-600 leading-relaxed mt-3">
+                與「{matePersona.traits[0]}」特質合作，能在分工與提案推進上形成高度互補。
+              </p>
+            </div>
+
+            <div className="text-[11px] text-gray-500">
+              現有專長：{mate.skills.join(' ・ ')} ｜ 與你的契合度 {mate.matchScore}%
+            </div>
+          </div>
+        </div>
+
+        {/* 下方三欄：個人頭像卡 + 聊一聊 + 履歷與組隊申請 */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
           {/* 左欄：紫色隊友個人大型頭像卡 */}
           <div className="bg-[#D8CCF8] rounded-3xl p-7 flex flex-col justify-between overflow-hidden min-h-[460px]">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="text-[11px] font-semibold text-gray-700 uppercase">
-                  {mate.typeCode} / 正在找隊友
+                <div className="text-[11px] font-semibold text-gray-700">
+                  {matePersona.id}｜{matePersona.name}
                 </div>
                 <h1 className="text-3xl font-black text-gray-900 mt-1">{mate.name}</h1>
                 <div className="text-xs font-medium text-gray-700 mt-1">{mate.school}</div>
@@ -175,7 +243,7 @@ function TeammateDetailContent() {
                 </div>
               </div>
 
-              {/* 新增：個人履歷、LinkedIn 與作品集檢視區 */}
+              {/* 個人履歷、LinkedIn 與作品集檢視區 */}
               <div className="border-t border-gray-100 pt-4">
                 <h3 className="text-xs font-bold text-gray-900 mb-2.5">經歷與作品集</h3>
                 <div className="space-y-2 text-xs">
@@ -214,7 +282,7 @@ function TeammateDetailContent() {
                 </div>
               </div>
 
-              {/* 新增：過往協作完賽認證（低壓力正向評價機制） */}
+              {/* 過往協作完賽認證 */}
               <div className="border-t border-gray-100 pt-4">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-bold text-gray-900 inline-flex items-center gap-1">
@@ -263,7 +331,11 @@ function TeammateDetailContent() {
 
 export default function TeammateDetailPage() {
   return (
-    <Suspense fallback={<div className="max-w-7xl mx-auto px-6 py-20 text-sm text-gray-400">載入隊友資料中...</div>}>
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-6 py-20 text-sm text-gray-400">載入隊友資料中...</div>
+      }
+    >
       <TeammateDetailContent />
     </Suspense>
   );

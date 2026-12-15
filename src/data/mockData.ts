@@ -589,3 +589,53 @@ export const INITIAL_REGISTRATIONS: RegistrationRecord[] = [
     registeredAt: '2026-11-17 19:40',
   },
 ];
+// ============================================================================
+// 6. 已參加過且已結束的比賽紀錄（供「我的報名」頁面回顧與評價隊友）
+// ============================================================================
+export interface PastEventParticipation {
+  id: string;
+  eventId: string;
+  eventTitle: string;
+  category: string;
+  dateRange: string;
+  location: string;
+  teamName: string;
+  awardNote?: string;
+  teammates: {
+    name: string;
+    role: string;
+    personaId: string;
+  }[];
+}
+
+export const PAST_PARTICIPATED_EVENTS: PastEventParticipation[] = [
+  {
+    id: 'past-2026-fall-case',
+    eventId: 'nccu-case-2026-fall',
+    eventTitle: '2026 政大商業個案分析大賽',
+    category: '商業競賽',
+    dateRange: '2026.10.17 (六) — 10.18 (日)',
+    location: '政治大學・商學院玉山國際廳',
+    teamName: '深夜不睡覺小隊',
+    awardNote: '決賽佳作獎',
+    teammates: [
+      { name: '安宥真', role: '商業分析・簡報提案', personaId: '16' },
+      { name: '直井怜', role: '視覺設計・使用者研究', personaId: '14' },
+      { name: 'Liz', role: '數據建模・技術原型', personaId: '13' },
+    ],
+  },
+  {
+    id: 'past-2026-summer-hack',
+    eventId: 'taipei-youth-hack-2026',
+    eventTitle: '2026 青年智慧城市黑客松',
+    category: '商業競賽',
+    dateRange: '2026.08.22 (六) — 08.23 (日)',
+    location: '松山文創園區・多功能展演廳',
+    teamName: '木柵線第一排',
+    awardNote: '完賽認證',
+    teammates: [
+      { name: '金秋天', role: '專案管理・時程控管', personaId: '07' },
+      { name: '張瑞', role: '前端互動開發', personaId: '05' },
+    ],
+  },
+];

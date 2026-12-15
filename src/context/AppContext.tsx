@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState } from 'react';
-import { EventItem, RegistrationRecord, UserRole } from '@/types';
+import { EventItem, RegistrationRecord, UserRole, TeammateReviewRecord } from '@/types';
 import { INITIAL_EVENTS, INITIAL_REGISTRATIONS } from '@/data/mockData';
 
 export interface RegistrationDraft {
@@ -11,7 +11,6 @@ export interface RegistrationDraft {
   mySkills: string[];
   bio: string;
   desiredSkills: string[];
-  // 新增選填個人履歷與作品集
   linkedinUrl: string;
   portfolioUrl: string;
   cvFileName: string;
@@ -27,6 +26,8 @@ interface AppContextType {
   addRegistration: (record: RegistrationRecord) => void;
   draft: RegistrationDraft;
   updateDraft: (partial: Partial<RegistrationDraft>) => void;
+  reviews: TeammateReviewRecord[];
+  addReview: (review: TeammateReviewRecord) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -35,12 +36,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [role, setRole] = useState<UserRole>('participant');
   const [events, setEvents] = useState<EventItem[]>(INITIAL_EVENTS);
   const [registrations, setRegistrations] = useState<RegistrationRecord[]>(INITIAL_REGISTRATIONS);
+  const [reviews, setReviews] = useState<TeammateReviewRecord[]>([]);
   const [draft, setDraft] = useState<RegistrationDraft>({
     name: '張員瑛',
     email: 'yuaningchang@mail.com',
     school: '國立政治大學',
     mySkills: ['UI／UX 設計', '產品企劃'],
-    bio: '', // 預設留空，降低初次填寫負擔並測試選填提示
+    bio: '',
     desiredSkills: ['前端開發', '後端開發'],
     linkedinUrl: '',
     portfolioUrl: '',
@@ -65,6 +67,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setDraft((prev) => ({ ...prev, ...partial }));
   };
 
+  const addReview = (review: TeammateReviewRecord) => {
+    setReviews((prev) => [review, ...prev]);
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -76,6 +82,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addRegistration,
         draft,
         updateDraft,
+        reviews,
+        addReview,
       }}
     >
       {children}
